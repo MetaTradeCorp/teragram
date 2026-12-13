@@ -476,12 +476,13 @@
   // =====================================================================
   //  PROFIL
   // =====================================================================
+  const mine0 = (id) => !!(S.user && S.user.id === id);
   async function profile(id) {
     if (!id) { need(); return; }
     const page = h("div", { class: "page" }); mount(page);
     page.appendChild(h("div", { style: "text-align:center;padding:40px" }, h("span", { class: "spin" })));
     const pr = await sb.from("profiles").select("*").eq("id", id).maybeSingle();
-    if (pr.error || !pr.data) { page.textContent = ""; page.appendChild(h("div", { class: "empty" }, h("div", null, h("b", null, "Profil introuvable")))); return; }
+    if (pr.error || !pr.data) { page.textContent = ""; const why = pr.error ? ("Erreur : " + (pr.error.message || pr.error.code || "inconnue") + (pr.error.code ? " (" + pr.error.code + ")" : "")) : "Aucune fiche de profil pour ce compte."; const row = h("div", { class: "empty" }, h("div", null, h("b", null, "Profil introuvable"), h("p", { class: "hint", style: "margin-top:10px;word-break:break-all" }, why), h("p", { class: "hint", style: "margin-top:6px;word-break:break-all" }, "Compte : " + (S.user ? S.user.email + " | " + S.user.id : "non connecté")), S.user && mine0(id) ? h("button", { class: "btn sm dark", style: "margin-top:14px", onclick: async () => { await sb.auth.signOut(); await loadMe(); toast("Déconnecté"); go("#/"); } }, "Se déconnecter et réessayer") : null)); page.appendChild(row); return; }
     const p = pr.data, mine = S.user && S.user.id === id;
     const [vr, fr, gr] = await Promise.all([
       sb.from("videos").select("*, profiles(pseudo, avatar_hue)").eq("user_id", id).order("created_at", { ascending: false }),
