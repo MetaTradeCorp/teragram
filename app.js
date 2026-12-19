@@ -641,9 +641,10 @@
 
     const title = h("input", { maxlength: 100, placeholder: "ex : Allumer un feu sous la pluie", "aria-label": "Titre" }), desc = h("textarea", { maxlength: 500, placeholder: "Quelques mots, #hashtags…" }), gear = h("input", { maxlength: 200, placeholder: "ex : canne 2,10 m · tresse 8/100" });
     const tiles = h("div", { class: "tiles" }); const chk = h("button", { class: "check", type: "button", role: "checkbox", "aria-checked": "false" }, h("i"), h("span", null, "Je confirme que cette vidéo parle de survie, bricolage, pêche, chasse ou culture, et qu'elle respecte la loi. Les contenus hors-sujet sont refusés ou supprimés."));
-    const pubBtn = h("button", { class: "btn", disabled: true }, "Publier"); const prog = h("div");
+    const pubBtn = h("button", { class: "btn" }, "Publier"); const prog = h("div");
     const valid = () => st.file && !st.tooBig && st.cat && title.value.trim().length >= 3 && st.ok && !st.busy;
-    const upd = () => { pubBtn.disabled = !valid(); };
+    const missing = () => { const m = []; if (!st.file) m.push("ajoute une vidéo"); else if (st.tooBig) m.push("la vidéo est trop lourde (compresse-la ou raccourcis-la)"); if (!st.cat) m.push("choisis une catégorie"); if (title.value.trim().length < 3) m.push("écris un titre (3 lettres minimum)"); if (!st.ok) m.push("coche la case de confirmation juste au-dessus du bouton"); return m; };
+    const upd = () => { pubBtn.disabled = !!st.busy; pubBtn.style.opacity = valid() ? "" : ".55"; };
     const drawTiles = () => { tiles.textContent = ""; CAT_KEYS.forEach((k, i) => tiles.appendChild(h("button", { type: "button", class: "tile hud" + (st.cat === k ? " sel" : "") + (i === 4 ? " wide" : ""), style: st.cat === k ? "color:" + CATS[k].c : "", onclick: () => { st.cat = k; drawTiles(); upd(); } }, ic(CATS[k].i, ""), h("div", null, CATS[k].long, h("small", null, CATS[k].tag))))); };
     drawTiles();
     chk.addEventListener("click", () => { st.ok = !st.ok; chk.classList.toggle("on", st.ok); chk.setAttribute("aria-checked", st.ok); chk.firstChild.textContent = st.ok ? "✓" : ""; upd(); });
@@ -692,7 +693,8 @@
     drawDrop();
 
     pubBtn.addEventListener("click", async () => {
-      if (!valid()) return; st.busy = true; upd(); err(""); const t0 = Date.now();
+      prog.textContent = ""; const miss = missing(); if (miss.length) { prog.appendChild(h("div", { class: "err", role: "alert" }, "Pour publier : " + miss.join(" · ") + ".")); toast("Il manque quelque chose : voir au-dessus du bouton"); return; }
+      st.busy = true; upd(); err(""); const t0 = Date.now();
       const bar = h("div", { class: "bar ind" }, h("i")), lab = h("p", { class: "hint", style: "text-align:center" }, "Envoi en cours… ne ferme pas l'app."); prog.append(bar, lab);
       const tick = setInterval(() => { lab.textContent = "Envoi en cours… " + Math.round((Date.now() - t0) / 1000) + " s · ne ferme pas l'app."; }, 1000);
       const base = S.user.id + "/" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), ct = st.file.type || (/\.mov$/i.test(st.file.name) ? "video/quicktime" : "video/mp4");
